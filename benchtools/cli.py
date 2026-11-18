@@ -276,7 +276,7 @@ def report(benchmark_path, log_path, output, serve, port):
     """
     from .report import build_report, ReportError
 
-    click.echo(f"Building report for {benchmark_path}...")
+    click.echo(f"Building report for {Path(benchmark_path).resolve().name}...")
     try:
         site = build_report(benchmark_path, log_path=log_path, output_dir=output)
     except ReportError as e:
