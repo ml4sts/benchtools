@@ -75,7 +75,7 @@ def test_to_criteria(score, expected):
 
 
 @pytest.mark.parametrize('score', [None, 'yes', ('response', 'reference'),
-                                   {'name': 'carat'}])
+                                   {'name': 'carat'}, {}])
 def test_to_criteria_rejects_non_numbers(score):
     with pytest.raises(ValueError):
         to_criteria(score)
@@ -166,4 +166,16 @@ def test_load_results_custom_log_path(tmp_path):
         'product_2-3': ('find the product of 2 and 3', '{"answer": 6}', None),
     })
     prompts, _ = load_results(bench, str(custom))
+    assert prompts['score'].tolist() == [1.0]
+
+
+def test_load_results_old_logs_none_error(tmp_path):
+    """older logs wrote a clean step's error as the string 'None'"""
+    copy_demo_files('listbench', tmp_path)
+    bench = Bench.load(str(tmp_path / 'listbench'))
+    write_run(tmp_path / 'listbench' / 'logs', 'product', 'm1', '100', {
+        'product_2-3': ('find the product of 2 and 3', '{"answer": 6}', 'None'),
+    })
+    prompts, _ = load_results(bench)
+    assert prompts['error'].isna().all()
     assert prompts['score'].tolist() == [1.0]
