@@ -41,6 +41,7 @@ cli = [
 report = [
   "plotly",
   "mistune",
+  "jinja2",
   "jupytext",
   "nbclient",
   "nbformat",

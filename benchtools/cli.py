@@ -266,7 +266,10 @@ def score(benchmark_path: str, log_path, result_id, task, model, csv):
               help='After building, serve the report at http://localhost:<port>.')
 @click.option('--port', type=int, default=8000, show_default=True,
               help='Port used with --serve.')
-def report(benchmark_path, log_path, output, serve, port):
+@click.option('--install-node', is_flag=True,
+              help='If Node.js (needed to build the site) is not installed, '
+                   'let MyST download a private copy without asking.')
+def report(benchmark_path, log_path, output, serve, port, install_node):
     """
     Build a report of a benchmark's results.
 
@@ -274,11 +277,24 @@ def report(benchmark_path, log_path, output, serve, port):
     interactive report site. Needs the report extras:
     pip install "benchtools[report]"
     """
-    from .report import build_report, ReportError
+    from .report import build_report, ReportError, NodeMissingError
 
     click.echo(f"Building report for {Path(benchmark_path).resolve().name}...")
     try:
-        site = build_report(benchmark_path, log_path=log_path, output_dir=output)
+        try:
+            site = build_report(benchmark_path, log_path=log_path,
+                                output_dir=output, install_node=install_node)
+        except NodeMissingError:
+            # someone at a terminal can say yes here; in a script, the error
+            # explains --install-node
+            if install_node or not click.get_text_stream('stdin').isatty():
+                raise
+            if not click.confirm("The report site needs Node.js, which is not "
+                                 "installed. Download a private copy for MyST "
+                                 "now?", default=True):
+                raise
+            site = build_report(benchmark_path, log_path=log_path,
+                                output_dir=output, install_node=True)
     except ReportError as e:
         raise click.ClickException(str(e))
     click.echo(f"Report built: {site}")

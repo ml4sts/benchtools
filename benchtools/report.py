@@ -162,6 +162,22 @@ class ReportError(Exception):
     '''The report could not be built.'''
 
 
+class NodeMissingError(ReportError):
+    '''MyST needs Node.js, which is not installed.'''
+
+
+NODE_MISSING_MESSAGE = (
+    'MyST, which builds the report site, needs Node.js, and it is not '
+    'installed.\n'
+    'Either install Node.js (https://nodejs.org), or let MyST download a '
+    'private copy of it by building again with --install-node '
+    '(build_report(..., install_node=True) from Python).')
+
+# mystmd's pip package asks before downloading Node.js; this environment
+# variable answers that question ahead of time
+MYSTMD_NODE_KEY = 'MYSTMD_ALLOW_NODEENV'
+
+
 def report_title(benchmark_path):
     '''The report's title, from the benchmark's title or name.'''
     info = Bench.load_info(str(benchmark_path))
@@ -176,7 +192,7 @@ def _require_build_tools():
     '''Check the optional packages and the myst command are available.'''
     missing = []
     for module in ['jupytext', 'nbclient', 'nbformat', 'ipykernel',
-                   'plotly', 'mistune']:
+                   'plotly', 'mistune', 'jinja2']:
         try:
             __import__(module)
         except ImportError:
@@ -263,7 +279,8 @@ def execute_report(benchmark_path, log_path=None, output_dir=None):
     return executed
 
 
-def build_report(benchmark_path, log_path=None, output_dir=None):
+def build_report(benchmark_path, log_path=None, output_dir=None,
+                 install_node=False):
     '''
     Build a report site for a benchmark.
 
@@ -278,11 +295,22 @@ def build_report(benchmark_path, log_path=None, output_dir=None):
         where the logs are; defaults to the benchmark's logs folder
     output_dir : str, optional
         where to write the report; defaults to <benchmark_path>/report
+    install_node : bool
+        if Node.js (which MyST needs) is not installed, let MyST download a
+        private copy of it; otherwise a missing Node.js raises
+        NodeMissingError
 
     Returns
     -------
     Path
         the folder holding the built site (`<output_dir>/_build/html`)
+
+    Raises
+    ------
+    NodeMissingError
+        if Node.js is not installed and install_node is False
+    ReportError
+        if the report could not be built for another reason
     '''
     myst = _require_build_tools()
     benchmark_path = Path(benchmark_path).resolve()
@@ -304,8 +332,26 @@ def build_report(benchmark_path, log_path=None, output_dir=None):
     # (the rest of _build holds MyST's downloaded theme, which is kept)
     site = output_dir / '_build' / 'html'
     shutil.rmtree(site, ignore_errors=True)
-    built = subprocess.run([myst, 'build', '--html'], cwd=output_dir,
-                           capture_output=True, text=True)
+    # answer mystmd's "install Node.js?" question, which it would otherwise
+    # wait on forever, unless the user has answered it themselves
+    env = dict(os.environ)
+    declined_node = False
+    if shutil.which('node') is None and MYSTMD_NODE_KEY not in env:
+        env[MYSTMD_NODE_KEY] = 'yes' if install_node else 'no'
+        declined_node = not install_node
+    if install_node and 'SSL_CERT_FILE' not in env:
+        # Python from the python.org macOS installer has no trusted
+        # certificates until "Install Certificates" is run, so downloading
+        # Node.js fails; certifi's bundle (installed with requests) fixes that
+        try:
+            import certifi
+            env['SSL_CERT_FILE'] = certifi.where()
+        except ImportError:
+            pass
+    built = subprocess.run([myst, 'build', '--html'], cwd=output_dir, env=env,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if declined_node and 'Node.js (node) is required' in built.stdout + built.stderr:
+        raise NodeMissingError(NODE_MISSING_MESSAGE)
     if built.returncode != 0 or not (site / 'index.html').exists():
         raise ReportError('MyST could not build the site:\n'
                           + built.stdout[-2000:] + built.stderr[-2000:])
