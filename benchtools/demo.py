@@ -37,7 +37,7 @@ def list_demos(concept=False):
     demo_dirs = demo_dir.iterdir()
     demos = []
     for demo_path in demo_dir.iterdir():
-        info_path = demo_path.joinpath('info.yml')
+        info_path = demo_path.joinpath('bench_info.yml')
         with resources.as_file(info_path) as p:
             with open(p,'r') as file:
                 info = yaml.safe_load(file)

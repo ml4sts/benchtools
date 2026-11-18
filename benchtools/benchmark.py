@@ -471,6 +471,12 @@ class Bench():
         if not log_path:
             log_path = os.path.join(self.benchmark_path,'logs')
 
+        # a custom log path gets a bench_<name> folder when running (see
+        # Logger.log_bench_info), so look inside it if it is there
+        bench_log_path = os.path.join(log_path, f"bench_{self.bench_name}")
+        if os.path.isdir(bench_log_path):
+            log_path = bench_log_path
+
         # Collect task folders found in the logs
         task_paths = {t.lstrip('task').split('_',1)[1]: os.path.join(log_path,t) for t in os.listdir(log_path) if t.startswith('task_')}
 
@@ -537,12 +543,10 @@ class Bench():
                             read_score = None
                             if response:
                                 read_score = self.tasks[task_name].score_response(response,prompt_id)
-                            if type(read_score) == dict:
-                                # store dict in stepid if a dict
-                                score_dict['steps'][step_id] = read_score
-                            else:
-                                # store in 'score' key if not a dict
-                                score_dict['steps'][step_id]['score'] = read_score
+                            # store in the step's 'score' key; a scorer that checks
+                            # several things returns a dict, which is kept as is so
+                            # the step's prompt, response and error are not lost
+                            score_dict['steps'][step_id]['score'] = read_score
                     
                         score_list.append(score_dict)
         

@@ -113,7 +113,7 @@ class Task:
                 
                 parsed_list = [self.parse_scorer(sc,source_path) 
                                for sc in scoring_function]
-                self.scoring_function = lambda res,ref: {p.__name__:(res,ref) 
+                self.scoring_function = lambda res,ref: {p.__name__:p(res,ref) 
                                                        for p in parsed_list}
             else:
                 self.scoring_function  = self.parse_scorer(scoring_function,source_path)
@@ -159,7 +159,7 @@ class Task:
 
         values_file = os.path.join(task_path, "values.csv")
         # load and strip whitespace from column names and values
-        value_answer_df = pd.read_csv(values_file).rename(columns=lambda x: x.strip()).applymap(lambda x: x.strip() if isinstance(x, str) else x)
+        value_answer_df = pd.read_csv(values_file).rename(columns=lambda x: x.strip()).map(lambda x: x.strip() if isinstance(x, str) else x)
         
         if 'reference' in value_answer_df.columns:
             variant_values = value_answer_df.drop(columns='reference').to_dict(orient='records')
