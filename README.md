@@ -25,6 +25,13 @@ Setting up FillIn...Success
 ```
 benchtool run testRuns/111
 ```
+
+To see the results as an interactive report (scores by model and task, the
+hardest prompts, example responses), install the report extras and build it:
+```
+pip install "benchtools[report]"
+benchtool report testRuns/111 --serve
+```
 ### CLI 
 
 ``` 
