@@ -255,6 +255,49 @@ def score(benchmark_path: str, log_path, result_id, task, model, csv):
     click.echo('Saved Eval: '+eval_base)
 
 
+@benchtool.command()
+@click.argument('benchmark-path', required=False, type=click.Path(exists=True, file_okay=False),
+                default='.')
+@click.option('-l', '--log-path', type=click.Path(exists=True, file_okay=False), default=None,
+              help="The path to a log directory. Defaults to the benchmark's logs folder.")
+@click.option('-o', '--output', type=click.Path(file_okay=False), default=None,
+              help="Folder for the report. Defaults to <benchmark-path>/report.")
+@click.option('--serve', is_flag=True,
+              help='After building, serve the report at http://localhost:<port>.')
+@click.option('--port', type=int, default=8000, show_default=True,
+              help='Port used with --serve.')
+def report(benchmark_path, log_path, output, serve, port):
+    """
+    Build a report of a benchmark's results.
+
+    Scores each model's most recent run of each task and builds an
+    interactive report site. Needs the report extras:
+    pip install "benchtools[report]"
+    """
+    from .report import build_report, ReportError
+
+    click.echo(f"Building report for {benchmark_path}...")
+    try:
+        site = build_report(benchmark_path, log_path=log_path, output_dir=output)
+    except ReportError as e:
+        raise click.ClickException(str(e))
+    click.echo(f"Report built: {site}")
+
+    if serve:
+        import functools
+        from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+        handler = functools.partial(SimpleHTTPRequestHandler, directory=str(site))
+        with ThreadingHTTPServer(('localhost', port), handler) as server:
+            click.echo(f"Serving at http://localhost:{port} (Ctrl+C to stop)")
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+    else:
+        click.echo(f"To view it: benchtool report {benchmark_path} --serve, "
+                   f"or python -m http.server -d {site}")
+
+
 @benchtool.group()
 def demo():
     '''

@@ -1,0 +1,9 @@
+version: 1
+project:
+  title: {{ title }}
+  toc:
+    - file: report.ipynb
+site:
+  template: book-theme
+  options:
+    logo_text: {{ title }}

@@ -38,6 +38,15 @@ cli = [
   "pyyaml",
   "pandas",
 ]
+report = [
+  "plotly",
+  "mistune",
+  "jupytext",
+  "nbclient",
+  "nbformat",
+  "ipykernel",
+  "mystmd",
+]
 
 [project.urls]
 Homepage = "https://ml4sts.com/benchtools"
