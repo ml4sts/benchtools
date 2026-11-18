@@ -554,13 +554,13 @@ ls
 ```
 
 ```{code-block} console
-about.md	info.yml	tasks
+about.md	bench_info.yml	tasks
 
 ```
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-cat info.yml 
+cat bench_info.yml 
 ```
 
 ```{code-block} console
@@ -633,7 +633,7 @@ ls
 ```
 
 ```{code-block}
-about.md	info.yml	tasks.yml
+about.md	bench_info.yml	tasks.yml
 
 ```
 
@@ -652,7 +652,7 @@ ls
 ```
 
 ```{code-block}
-about.md	info.yml	logs tasks.yml
+about.md	bench_info.yml	logs tasks.yml
 ```
 
 Now we have a new `logs/` folder. Let's explore its contents 
