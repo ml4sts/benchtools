@@ -542,7 +542,13 @@ class Bench():
                             
                             read_score = None
                             if response:
-                                read_score = self.tasks[task_name].score_response(response,prompt_id)
+                                # a response the scorer can't handle (e.g. not
+                                # valid JSON) is recorded on the step instead of
+                                # stopping scoring for the whole benchmark
+                                try:
+                                    read_score = self.tasks[task_name].score_response(response,prompt_id)
+                                except Exception as e:
+                                    score_dict['steps'][step_id]['score_error'] = repr(e)
                             # store in the step's 'score' key; a scorer that checks
                             # several things returns a dict, which is kept as is so
                             # the step's prompt, response and error are not lost
