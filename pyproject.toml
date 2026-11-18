@@ -8,7 +8,7 @@ version = "0.4.0"
 dependencies = [
   "CLick",
   "pyyaml",
-  "pandas",
+  "pandas>=2.1",
   "datasets",
   "tabulate",
   "openai",
@@ -36,7 +36,7 @@ keywords = ["benchmark", "machine-learning", "ai", "llm"]
 cli = [
   "click",
   "pyyaml",
-  "pandas",
+  "pandas>=2.1",
 ]
 report = [
   "plotly",
