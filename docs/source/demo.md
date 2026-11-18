@@ -777,8 +777,13 @@ The report needs some extra packages. Install them with:
 pip install "benchtools[report]"
 ```
 
-(or `pip install ".[report]"` from inside your clone of the repo). Then build
-the report:
+(or `pip install ".[report]"` from inside your clone of the repo). The
+report site is built with [MyST](https://mystmd.org), which needs
+[Node.js](https://nodejs.org). If Node.js is not installed, `benchtool report`
+offers to let MyST download a private copy of it; add `--install-node` to
+allow that without being asked (for example in a script).
+
+Then build the report:
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
