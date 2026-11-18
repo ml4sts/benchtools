@@ -38,9 +38,12 @@ def to_criteria(score):
     Raises
     ------
     ValueError
-        if the score, or any part of it, is not a number or bool
+        if the score, or any part of it, is not a number or bool, or a dict
+        is empty
     '''
     if isinstance(score, dict):
+        if not score:
+            raise ValueError('scorer returned an empty dict')
         out = {}
         for name, value in score.items():
             if isinstance(value, dict):
@@ -109,7 +112,8 @@ def load_results(bench, log_path=None, run='last'):
                        response=step.get('response') or '',
                        answer=None, score=None, error=None)
 
-            if step.get('error'):
+            # older logs wrote a clean step's error as the string 'None'
+            if step.get('error') not in (None, '', 'None'):
                 row['error'] = str(step['error'])
             elif step.get('score_error'):
                 row['error'] = f"could not score response: {step['score_error']}"

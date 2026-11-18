@@ -287,15 +287,20 @@ def report(benchmark_path, log_path, output, serve, port):
         import functools
         from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
         handler = functools.partial(SimpleHTTPRequestHandler, directory=str(site))
-        with ThreadingHTTPServer(('localhost', port), handler) as server:
+        try:
+            server = ThreadingHTTPServer(('localhost', port), handler)
+        except OSError as e:
+            raise click.ClickException(f"Could not serve on port {port} ({e.strerror}). "
+                                       "Try another one with --port.")
+        with server:
             click.echo(f"Serving at http://localhost:{port} (Ctrl+C to stop)")
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
     else:
-        click.echo(f"To view it: benchtool report {benchmark_path} --serve, "
-                   f"or python -m http.server -d {site}")
+        click.echo(f"To view it, rebuild and serve it with: "
+                   f"benchtool report {benchmark_path} --serve")
 
 
 @benchtool.group()
