@@ -4,9 +4,6 @@ Build a report from a benchmark's logged runs.
 `load_results` turns the output of `Bench.score` into tables for analysis.
 `build_report` runs the report template in `assets/report/` on a benchmark
 and builds it into a MyST site.
-
-The packages used to build the site are optional; install them with
-`pip install benchtools[report]`.
 '''
 import json
 import math
@@ -200,11 +197,11 @@ def _require_build_tools():
     if missing:
         raise ReportError('Building a report needs packages that are not '
                           f'installed: {", ".join(missing)}.\n'
-                          'Install them with: pip install "benchtools[report]"')
+                          'Reinstall Bench Tools to get them: pip install benchtools')
     myst = shutil.which('myst')
     if myst is None:
         raise ReportError('Building a report needs the myst command.\n'
-                          'Install it with: pip install "benchtools[report]" '
+                          'Reinstall Bench Tools to get it: pip install benchtools '
                           '(or: pip install mystmd)')
     return myst
 

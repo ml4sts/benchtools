@@ -130,8 +130,7 @@ Logs will be found in `logs/`
 
 `benchtool report` builds an interactive report of a benchmark's results.
 `load_results` gives the same scored results as two pandas tables, for your
-own analysis. Building the report site needs the report extras:
-`pip install "benchtools[report]"`.
+own analysis.
 
 ```{eval-rst}
 .. automodule:: benchtools.report

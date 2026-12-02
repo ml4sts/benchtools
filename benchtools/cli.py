@@ -274,8 +274,7 @@ def report(benchmark_path, log_path, output, serve, port, install_node):
     Build a report of a benchmark's results.
 
     Scores each model's most recent run of each task and builds an
-    interactive report site. Needs the report extras:
-    pip install "benchtools[report]"
+    interactive report site.
     """
     from .report import build_report, ReportError, NodeMissingError
 

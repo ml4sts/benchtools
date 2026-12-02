@@ -770,14 +770,7 @@ overall and per-task scores, which prompts were hardest, example responses,
 and any prompts that failed. It uses each model's most recent run of each
 task.
 
-The report needs some extra packages. Install them with:
-
-```{code-cell} bash
-:tags: ["skip-execution"]
-pip install "benchtools[report]"
-```
-
-(or `pip install ".[report]"` from inside your clone of the repo). The
+The packages the report needs are installed with Bench Tools. The
 report site is built with [MyST](https://mystmd.org), which needs
 [Node.js](https://nodejs.org). If Node.js is not installed, `benchtool report`
 offers to let MyST download a private copy of it; add `--install-node` to

@@ -61,8 +61,7 @@ You can also run at the same time.
 benchtool demo install -n BENCHMARK_NAME -r
 ```
 
-After running a benchmark, you can build an interactive report of its results
-(this needs the report extras, `pip install "benchtools[report]"`):
+After running a benchmark, you can build an interactive report of its results:
 
 ```bash
 benchtool report BENCHMARK_NAME --serve

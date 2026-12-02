@@ -14,7 +14,15 @@ dependencies = [
   "openai",
   "ollama",
   "boto3",
-  "pydantic"
+  "pydantic",
+  "plotly",
+  "mistune",
+  "jinja2",
+  "jupytext",
+  "nbclient",
+  "nbformat",
+  "ipykernel",
+  "mystmd",
 ]
 requires-python = ">=3.10"
 authors = [
@@ -37,16 +45,6 @@ cli = [
   "click",
   "pyyaml",
   "pandas>=2.1",
-]
-report = [
-  "plotly",
-  "mistune",
-  "jinja2",
-  "jupytext",
-  "nbclient",
-  "nbformat",
-  "ipykernel",
-  "mystmd",
 ]
 test = [
   "pytest",
