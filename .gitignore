@@ -2,11 +2,8 @@
 # site and test related outputs
 logs/*
 docs/source/logs
-demos/logs/*
-demos/folderbench/logs/*
-demos/listbench/logs/*
-demos/listbench/eval*
-demos/folderbench/eval*
+benchtools/assets/demos/*/logs/
+benchtools/assets/demos/*/eval_*
 
 ## Python template for .gitignore sourced from Github's [gitignore](https://github.com/github/gitignore)
 # Byte-compiled / optimized / DLL files
@@ -228,3 +225,6 @@ __marimo__/
 
 # personal project plan
 plan.md
+
+# reports built by `benchtool report` inside the demo benchmarks
+benchtools/assets/demos/*/report/
