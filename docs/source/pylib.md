@@ -125,3 +125,14 @@ Logs will be found in `logs/`
 .. autoclass:: benchtools.betterbench.BetterCheckList
     :members:
 ```
+
+## Reports
+
+`benchtool report` builds an interactive report of a benchmark's results.
+`load_results` gives the same scored results as two pandas tables, for your
+own analysis.
+
+```{eval-rst}
+.. automodule:: benchtools.report
+    :members: load_results, build_report, execute_report, to_criteria, extract_answer, interval
+```

@@ -1,0 +1,11 @@
+# MyST config for a built report. benchtools.report replaces the title
+# placeholders below with the benchmark's title when it builds the report.
+version: 1
+project:
+  title: {{ title }}
+  toc:
+    - file: report.ipynb
+site:
+  template: book-theme
+  options:
+    logo_text: {{ title }}

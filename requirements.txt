@@ -1,5 +1,5 @@
 pyyaml
-pandas
+pandas>=2.1
 click
 click-prompt
 ollama

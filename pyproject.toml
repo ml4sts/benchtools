@@ -8,13 +8,21 @@ version = "0.4.0"
 dependencies = [
   "CLick",
   "pyyaml",
-  "pandas",
+  "pandas>=2.1",
   "datasets",
   "tabulate",
   "openai",
   "ollama",
   "boto3",
-  "pydantic"
+  "pydantic",
+  "plotly",
+  "mistune",
+  "jinja2",
+  "jupytext",
+  "nbclient",
+  "nbformat",
+  "ipykernel",
+  "mystmd",
 ]
 requires-python = ">=3.10"
 authors = [
@@ -36,8 +44,14 @@ keywords = ["benchmark", "machine-learning", "ai", "llm"]
 cli = [
   "click",
   "pyyaml",
-  "pandas",
+  "pandas>=2.1",
 ]
+test = [
+  "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [project.urls]
 Homepage = "https://ml4sts.com/benchtools"
