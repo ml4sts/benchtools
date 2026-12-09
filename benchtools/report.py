@@ -50,7 +50,10 @@ def to_criteria(score):
                 out[name] = to_criteria(value)['score']
         return out
     if isinstance(score, numbers.Number):  # includes bool and numpy numbers
-        return {'score': float(score)}
+        value = float(score)
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            raise ValueError(f'scorer returned {value}, outside the supported [0, 1] range')
+        return {'score': value}
     raise ValueError(f'scorer returned {type(score).__name__}, not a number')
 
 
@@ -316,7 +319,18 @@ def build_report(benchmark_path, log_path=None, output_dir=None,
                           '(it has no bench_info.yml)')
     output_dir = Path(output_dir or benchmark_path / 'report').resolve()
 
-    execute_report(benchmark_path, log_path, output_dir)
+    site = output_dir / '_build' / 'html'
+    stale = output_dir / 'REPORT_BUILD_FAILED.txt'
+    try:
+        execute_report(benchmark_path, log_path, output_dir)
+    except Exception as exc:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        stale.write_text('The last report build failed. Any existing site is from an earlier successful build.\n'
+                         f'Reason: {exc}\n')
+        index = site / 'index.html'
+        if index.exists():
+            index.write_text('<div role=\"alert\" style=\"padding:1rem;background:#fff0b3;color:#412b00;font-weight:bold\">Report build failed; this is an earlier report.</div>\n' + index.read_text())
+        raise
 
     with resources.as_file(_template_files().joinpath('myst.yml')) as config:
         # a JSON string is a valid, quoted YAML string
@@ -327,7 +341,6 @@ def build_report(benchmark_path, log_path=None, output_dir=None,
 
     # clear the last site so a failed build can't leave it looking current
     # (the rest of _build holds MyST's downloaded theme, which is kept)
-    site = output_dir / '_build' / 'html'
     shutil.rmtree(site, ignore_errors=True)
     # answer mystmd's "install Node.js?" question, which it would otherwise
     # wait on forever, unless the user has answered it themselves
@@ -348,8 +361,12 @@ def build_report(benchmark_path, log_path=None, output_dir=None,
     built = subprocess.run([myst, 'build', '--html'], cwd=output_dir, env=env,
                            stdin=subprocess.DEVNULL, capture_output=True, text=True)
     if declined_node and 'Node.js (node) is required' in built.stdout + built.stderr:
+        stale.write_text('The last report build failed: Node.js is missing.\n')
         raise NodeMissingError(NODE_MISSING_MESSAGE)
     if built.returncode != 0 or not (site / 'index.html').exists():
+        stale.write_text('The last report build failed. Any existing site is from an earlier successful build.\n'
+                         + built.stdout[-2000:] + built.stderr[-2000:])
         raise ReportError('MyST could not build the site:\n'
                           + built.stdout[-2000:] + built.stderr[-2000:])
+    stale.unlink(missing_ok=True)
     return site

@@ -179,3 +179,41 @@ def test_load_results_old_logs_none_error(tmp_path):
     prompts, _ = load_results(bench)
     assert prompts['error'].isna().all()
     assert prompts['score'].tolist() == [1.0]
+
+
+@pytest.mark.parametrize('invalid', [float('nan'), float('inf'), -0.1, 1.1, {'x': 2}])
+def test_to_criteria_rejects_invalid_range(invalid):
+    with pytest.raises(ValueError):
+        to_criteria(invalid)
+
+
+def test_failed_notebook_marks_report_stale(listbench, tmp_path, monkeypatch):
+    from benchtools import report
+    output = tmp_path / 'report'
+    site = output / '_build' / 'html'
+    site.mkdir(parents=True)
+    (site / 'index.html').write_text('previous report')
+    monkeypatch.setattr(report, '_require_build_tools', lambda: 'myst')
+    def fail(*args, **kwargs):
+        raise report.ReportError('notebook failed')
+    monkeypatch.setattr(report, 'execute_report', fail)
+    with pytest.raises(report.ReportError):
+        report.build_report(listbench.benchmark_path, output_dir=output)
+    assert 'earlier successful build' in (output / 'REPORT_BUILD_FAILED.txt').read_text()
+    assert 'Report build failed' in (site / 'index.html').read_text()
+    assert 'previous report' in (site / 'index.html').read_text()
+
+
+def test_report_serve_hint_preserves_paths(listbench, tmp_path, monkeypatch):
+    from click.testing import CliRunner
+    from benchtools.cli import benchtool
+    from benchtools import report
+    monkeypatch.setattr(report, 'build_report', lambda *args, **kwargs: tmp_path)
+    logs = tmp_path / 'saved logs'
+    logs.mkdir()
+    output = tmp_path / 'my report'
+    result = CliRunner().invoke(benchtool, ['report', listbench.benchmark_path,
+                                            '--log-path', str(logs), '--output', str(output)])
+    assert result.exit_code == 0, result.output
+    assert "--log-path '" + str(logs) + "'" in result.output
+    assert "--output '" + str(output) + "'" in result.output

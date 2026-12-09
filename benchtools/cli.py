@@ -314,8 +314,14 @@ def report(benchmark_path, log_path, output, serve, port, install_node):
             except KeyboardInterrupt:
                 pass
     else:
-        click.echo(f"To view it, rebuild and serve it with: "
-                   f"benchtool report {benchmark_path} --serve")
+        import shlex
+        command = ['benchtool', 'report', benchmark_path]
+        if log_path:
+            command += ['--log-path', log_path]
+        if output:
+            command += ['--output', output]
+        command.append('--serve')
+        click.echo('To view it, rebuild and serve it with: ' + shlex.join(command))
 
 
 @benchtool.group()
