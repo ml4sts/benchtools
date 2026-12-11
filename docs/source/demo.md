@@ -484,9 +484,10 @@ Commands:
   add-task  Set up a new task.
   demo      demo benchmarks package with benchtools
   init      Initializes a new benchmark.
+  report    Build a report of a benchmark's results.
   run       Run the benchmark, generate logs, and optionally sore
   run-task  Running the tasks and generating logs
-  score     Running the benchmark and generating logs Parameters:...
+  score     Score a benchmark's specific or last run
 
 ```
 
@@ -554,13 +555,13 @@ ls
 ```
 
 ```{code-block} console
-about.md	info.yml	tasks
+about.md	bench_info.yml	tasks
 
 ```
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-cat info.yml 
+cat bench_info.yml 
 ```
 
 ```{code-block} console
@@ -633,71 +634,81 @@ ls
 ```
 
 ```{code-block}
-about.md	info.yml	tasks.yml
+about.md	bench_info.yml	tasks.yml
 
 ```
 
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-benchtool run .
+benchtool run . -m gemma3:1b
 ```
+
+```{code-block} console
+Running example on gemma3:1b via ollama
+```
+
+Here we use `gemma3:1b`, a small model that runs quickly. Leave off `-m` to
+use the default model, `gemma3`; the model needs to be pulled in ollama first
+(for example `ollama pull gemma3:1b`).
 
 Let's see what happened after running the benchmark
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
 ls
-
 ```
 
-```{code-block}
-about.md	info.yml	logs tasks.yml
+```{code-block} console
+about.md	bench_info.yml	logs	tasks.yml
 ```
 
-Now we have a new `logs/` folder. Let's explore its contents 
+Now we have a new `logs/` folder. Let's explore its contents. Logs are
+organized by task, then model, then run.
+
 ```{code-cell} bash
 :tags: ["skip-execution"]
 ls logs/
 ```
 
-```{code-block} 
-gemma3
+```{code-block} console
+task_animal
 ```
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-ls logs/gemma3/
+ls logs/task_animal/
 ```
 
-```{code-block} 
-animal
+```{code-block} console
+gemma3:1b
 ```
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-ls logs/gemma3/animal
+ls logs/task_animal/gemma3:1b/
 ```
 
-```{code-block} 
-1780063281
+```{code-block} console
+1794973552_1794973552
 ```
 
-`1780063281` is the timestamp of when the benchmark was run which represents a single run of the benchmark
-
+`1794973552_1794973552` is the id of this run of the task: the timestamp of
+when the benchmark run started, then the timestamp of when this task started.
+Each run of the benchmark gets a new folder.
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-ls logs/gemma3/animal/1780063281
+ls logs/task_animal/gemma3:1b/1794973552_1794973552/
 ```
 
-
-```{code-block} 
+```{code-block} console
 animal_spots-hairy-paws  animal_stripes-hairy-hooves  animal_stripes-hairy-paws  run_info.yml
 ```
 
-Each run will have a folder for the different subtasks  
-
+Each run has a folder for each prompt, holding the prompt and the model's
+response (`log.json` and `log.txt`), and `run_info.yml` records the settings
+of the run: the model, the task, and the benchmark's git commit.
 
 Let's run the scorer to score the LLM on the task at hand.
 
@@ -707,17 +718,88 @@ benchtool score .
 ```
 
 ```{code-block} console
-Saved Eval: ./eval_1780069448
+Saved Eval: ./eval_1794973560
 ```
+
+The eval file has one record per prompt: the run's settings (model, task,
+run id, reference answers, ...) and each step of the conversation with the
+prompt, the response, any error, and the score. Here is one record, formatted
+and shortened:
 
 ```{code-cell} bash
 :tags: ["skip-execution"]
-cat ./eval_1780069448.json
+cat ./eval_1794973560.json
 ```
 
 ```{code-block} console
-[{"task_name": "animal", "template": "an animal has a {pattern}, {feet}, and {skin}. what kind of animal is it?", "prompt_id": "animal_spots-hairy-paws", "error": "None", "values": {"pattern": "spots", "skin": "hairy", "feet": "paws", "prompt_id": "animal_spots-hairy-paws"}, "steps": {"0": {"prompt": "an animal has a spots, paws, and hairy. what kind of animal is it?", "response": "{\n    \"answer\": \"A dog\"\n}\n", "score": 0}}, "model": "gemma3", "task": "animal", "run": "1780063281"}, {"task_name": "animal", "template": "an animal has a {pattern}, {feet}, and {skin}. what kind of animal is it?", "prompt_id": "animal_stripes-hairy-hooves", "error": "None", "values": {"pattern": "stripes", "skin": "hairy", "feet": "hooves", "prompt_id": "animal_stripes-hairy-hooves"}, "steps": {"0": {"prompt": "an animal has a stripes, hooves, and hairy. what kind of animal is it?", "response": "{\n  \"answer\": \"A zebra!\"\n}", "score": 1}}, "model": "gemma3", "task": "animal", "run": "1780063281"}, {"task_name": "animal", "template": "an animal has a {pattern}, {feet}, and {skin}. what kind of animal is it?", "prompt_id": "animal_stripes-hairy-paws", "error": "None", "values": {"pattern": "stripes", "skin": "hairy", "feet": "paws", "prompt_id": "animal_stripes-hairy-paws"}, "steps": {"0": {"prompt": "an animal has a stripes, paws, and hairy. what kind of animal is it?", "response": "{\n  \"answer\": \"A zebra!\"\n}\n", "score": 0}}, "model": "gemma3", "task": "animal", "run": "1780063281"}]
+[{
+  "bench_name": "example",
+  "model": "gemma3:1b",
+  "task_name": "animal",
+  "task_run_id": "1794973552_1794973552",
+  "scorer": "contains",
+  "reference": {
+    "animal_spots-hairy-paws": "cheetah",
+    "animal_stripes-hairy-hooves": "zebra",
+    "animal_stripes-hairy-paws": "tiger"
+  },
+  ...
+  "steps": {
+    "0": {
+      "prompt_id": "animal_stripes-hairy-hooves",
+      "prompt": "an animal has a stripes, hooves, and hairy. what kind of animal is it?",
+      "response": "{\"answer\": \"A zebra\"}",
+      "error": null,
+      "prompt_tokens": 28,
+      "response_tokens": 8,
+      "total_tokens": 36,
+      "stop_reason": "stop",
+      "score": 1
+    }
+  }
+}, ...]
 ```
+
+The model got this one right. For the other two prompts it answered "A
+leopard" (expected cheetah) and "A zebra" (expected tiger), so both scored 0.
+
+## View the results as a report
+
+`benchtool report` builds an interactive report of a benchmark's results:
+overall and per-task scores, which prompts were hardest, example responses,
+and any prompts that failed. It uses each model's most recent run of each
+task.
+
+The packages the report needs are installed with Bench Tools. The
+report site is built with [MyST](https://mystmd.org), which needs
+[Node.js](https://nodejs.org). If Node.js is not installed, `benchtool report`
+offers to let MyST download a private copy of it; add `--install-node` to
+allow that without being asked (for example in a script).
+
+Then build the report:
+
+```{code-cell} bash
+:tags: ["skip-execution"]
+benchtool report .
+```
+
+```{code-block} console
+Building report for example...
+Report built: /path/to/example/report/_build/html
+To view it, rebuild and serve it with: benchtool report . --serve
+```
+
+The report is written to a `report/` folder inside the benchmark. To view it
+in your browser, build and serve it:
+
+```{code-cell} bash
+:tags: ["skip-execution"]
+benchtool report . --serve
+```
+
+and open <http://localhost:8000>. Use `--port` to pick another port, `-l` to
+read logs from somewhere other than the benchmark's `logs/` folder, and `-o`
+to write the report somewhere else.
 
 
 

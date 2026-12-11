@@ -90,7 +90,7 @@ Then that can be a field in a response.
 
 For custom scoring, add a file `custom_scorer.py`.  There can be multiple functions in one file.  A function should take two inputs, the `response` and the `reference`.  
 
-If `reference` is set to "calculated" in the `tasks.yml` for list-style or  `info.yml` for a folder-style, then the `reference` will be a dictionary of the values for the class, with the `prompt_id` added. 
+If `reference` is set to "calculated" in the `tasks.yml` for list-style or in the task folder's `task_info.yml` for folder-style, then the `reference` will be a dictionary of the values for the class, with the `prompt_id` added. 
 
 
 :::{literalinclude} ../../../benchtools/assets/demos/listbench/custom_scorer.py
