@@ -65,22 +65,43 @@ def init(benchmark_name, path, about, no_git):
     tasks = []
     tasks_desired = click.confirm("Do you want to add any tasks now?")
     while tasks_desired:
+        task_name = click.prompt("what is the name of your task?")
         tasks_exist = click.confirm("Do you have task files already prepared?", default=False)
         if tasks_exist:
             path = click.prompt('Enter the path to the files')
+            task_type = click.prompt("What type of template would you like to add?",
+                                            type=click.Choice(['csv', 'yaml']),
+                                            show_choices=True)
+            if task_type == 'csv':
+                tasks.append(Task.from_txt_csv(path, task_name))
+            else:
+                tasks.append(Task.from_yaml(path, task_name))
         else:
-            template_type = click.prompt("What type of template would you like to add?",
-                                          type=click.Choice(['csv', 'yaml']), 
-                                          show_choices=True)
-            task_name = click.prompt("what is the name of your task?")
-            tasks.append(Task.from_example(task_name,template_type))
+            hf = click.confirm("Would you like to import a hugging face dataset?", default=False)
+            if hf:
+                hf_path = click.prompt("what is the link to huggingface dataset?")
+                config = click.prompt("does the dataset have a config?", type=str, default="")
+                if config == "":
+                    config = None
+                subset = click.prompt("what is the name of the subset within the dataset?")
+                prompt = click.prompt("what is the name of the values column?")
+                reference = click.prompt("what is the name of the reference column?")
+                max_rows = click.prompt("what is the maximum number of rows needed?", type=click.IntRange(min=1), default=0)
+                if max_rows == 0:
+                    max_rows = None
+                tasks.append(Task.from_hf_dataset(task_name, hf_path, config, subset, prompt, reference, max_rows))
+            else:
+                template_type = click.prompt("What type of template would you like to add?",
+                                              type=click.Choice(['csv', 'yaml']),
+                                              show_choices=True)
+                tasks.append(Task.from_example(task_name,template_type))
 
         tasks_desired = click.confirm("Do you want to add another?")
 
 
     click.echo(f"Creating {benchmark_name} Benchmark in {benchmark_path}")
-    benchmark = Bench(name =benchmark_name, benchmark_path = benchmark_path, 
-                      concept = about, tasks=tasks)
+    benchmark = Bench(name=benchmark_name, benchmark_path=benchmark_path,
+                      concept=about, tasks=tasks)
 
     # Build the benchmark folder
     if benchmark.initialize_dir(no_git):
@@ -101,12 +122,13 @@ def init(benchmark_name, path, about, no_git):
 
 
 @benchtool.command()
-@click.argument('task-name',  required = True, type=str, ) 
+@click.argument('task-name',  required = True, type=str)
 @click.option('-p','--bench-path', default='.', help="The path to the benchmark repository where the task will be added.", type=str)
 @click.option('-s','--task-source', type=str,help="The relative path to  content that already exists`", required=True)
 @click.option('-t','--task-type', type=click.Choice(['folders', 'list']), 
               help="The type of the task content being added. Options are csv or yml", required=True)
-def add_task(task_name, benchmark_path, task_source,task_type):
+@click.option('-hf','--huggingface', type=bool,help="The option to import a new task from a Huggingface dataset`", default=False)
+def add_task(task_name, benchmark_path, task_source, task_type, huggingface):
     """
     Set up a new task.
 
@@ -120,6 +142,18 @@ def add_task(task_name, benchmark_path, task_source,task_type):
             task = Task.from_txt_csv(task_source)
         elif os.path.isfile(task_source):
             task = Task.from_yaml(task_source)
+    elif huggingface:
+        hf_path = click.prompt("what is the link to huggingface dataset?")
+        config = click.prompt("does the dataset have a config?", type=str, default="")
+        if config == "":
+            config = None
+        subset = click.prompt("what is the name of the subset within the dataset?")
+        prompt = click.prompt("what is the name of the values column?")
+        reference = click.prompt("what is the name of the reference column?")
+        max_rows = click.prompt("what is the maximum number of rows needed?", type=click.IntRange(min=1), default=0)
+        if max_rows == 0:
+            max_rows = None
+        task = Task.from_hf_dataset(task_name, hf_path, config, subset, prompt, reference, max_rows)
     elif task_type:
         match task_type: 
             case 'folders':
@@ -127,7 +161,6 @@ def add_task(task_name, benchmark_path, task_source,task_type):
             case 'list':
                 storage_type = 'yaml'
         task = Task.from_example(name=task_name, storage_type=storage_type)
-        # task.write()
     else:
         click.echo("Invalid task content type. Either provide content with --task-source or specify the type of task content with --type.")
         exit(4356)

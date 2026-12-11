@@ -33,9 +33,11 @@ def concatenator_id_generator(name,values_dict):
     '''
     create an id for individual prompts from task name and values
     '''
-
-    values = [v for v in values_dict.values() if not(v=='prompt_id')]
-    return name +'_' + '-'.join([str(v) for v in values])
+    if 'prompt_id' in values_dict:
+        return f"{name}_{values_dict['prompt_id']}"
+    else:
+        values = [v for v in values_dict.values()]
+        return name +'_' + '-'.join([str(v) for v in values])
 
 def selector_id_generator(name,values_dict):
     '''

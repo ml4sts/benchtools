@@ -123,9 +123,9 @@ class Task:
             
     @classmethod
     def from_txt_csv(cls, task_path, task_name = None,
-                      scoring_function = None,
-                     prompt_id_generator_fx = concatenator_id_generator,
-                     source_path=None):
+                    scoring_function = None,
+                    prompt_id_generator_fx = concatenator_id_generator,
+                    source_path=None):
         '''
         load a template from txt and create task objects for each row of a csv
 
@@ -193,7 +193,7 @@ class Task:
                     description = description,
                     reference=reference,
                     storage_type ='csv', 
-                   scoring_function = info_dict.get("scorer", scoring_function), 
+                   scoring_function = info_dict.get("scorer", scoring_function) if not scoring_function else scoring_function,
                    format = info_dict.get('format', 'StringAnswer'),
                    prompt_id_generator_fx =info_dict.get('id_generator', prompt_id_generator_fx),
                     source_path=source_path)
@@ -302,21 +302,31 @@ class Task:
                    source_path = source_path)
     
     @classmethod
-    def from_hf_dataset(cls,task_name, hf_path, prompt_column='prompt', answer_column='canonical_solution'):
+    def from_hf_dataset(cls,task_name, hf_path, config=None, subset='test',
+        prompt_column='prompt', answer_column='canonical_solution', max_rows=None):
         '''
         dataset must have columns 'prompt' and 'canonical_solution' for now, can be expanded in the future.
         '''
-        
-        dataset = load_dataset(hf_path)
-        dataset_test = dataset['test']   
+        template='{prompt}'
+        dataset = load_dataset(hf_path, config) if config else load_dataset(hf_path)
+        dataset = dataset[subset]
+        if max_rows:
+            dataset = dataset.select(range(max_rows))
 
-        stored_tasks = dataset_test[prompt_column]
-        stored_answers = dataset_test[answer_column]
+        stored_tasks = list(dataset[prompt_column])
+        varient_values = [{'prompt': q} for q in stored_tasks]
+        # TODO: Improve this
+        # Huggingface datasets are mostly prompts. To label prompts we will use the last 3 words
+        varient_values = [
+            {"prompt": d["prompt"], "prompt_id": "-".join(d["prompt"].split()[-4:])}
+            for d in varient_values
+        ]
+        stored_answers = list(dataset[answer_column])
                 
-        description = f"a task base don the Hugging Face dataset {hf_path} with prompt column {prompt_column} and answer column {answer_column}"
+        description = f"a task base on the Hugging Face dataset {hf_path} with prompt column {prompt_column} and answer column {answer_column}"
 
-        return cls(task_name, prommpt =description, variant_values = stored_tasks,
-                    reference=stored_answers, storage_type ='csv')
+        return cls(task_name, template, description = description,
+         variant_values = varient_values, reference=stored_answers, storage_type ='csv')
     
     def generate_prompts(self):
         '''
@@ -440,7 +450,7 @@ class Task:
         if self.variant_values:
             value_answer_df = pd.DataFrame(self.variant_values)
             # Add the references to the values
-            value_answer_df['reference'] = self.reference
+            value_answer_df['reference'] = self.reference.values()
             value_answer_df.to_csv(os.path.join(target_folder,self.task_id, 'values.csv'), index=False)
 
 
