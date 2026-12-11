@@ -43,7 +43,7 @@ class BenchRunner():
 
         self.inference_parameters= model_params
     
-    @staticmethod
+    @classmethod
     def from_file(cls, file_path):
         runners = []
         model_params = {}
